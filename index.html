@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Resumate AI - Premium Resume ATS & Semantic Analyzer</title>
+    <meta name="description" content="An advanced ATS resume matching and AI-powered feedback tool using Google Gemini API. Built client-side for absolute privacy.">
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- FontAwesome for icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- PDF.js -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.min.js"></script>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <!-- Background elements for high visual impact -->
+    <div class="bg-glow bg-glow-1"></div>
+    <div class="bg-glow bg-glow-2"></div>
+
+    <header class="app-header">
+        <div class="brand">
+            <div class="logo-icon"><i class="fa-solid fa-wand-magic-sparkles"></i></div>
+            <div class="brand-text">
+                <h1>Resumate<span>AI</span></h1>
+                <p>ATS Optimizer & Semantic Analyzer</p>
+            </div>
+        </div>
+        <div class="header-actions">
+            <button id="btn-theme-toggle" class="btn-icon" title="Toggle Theme">
+                <i class="fa-solid fa-moon"></i>
+            </button>
+            <button id="btn-settings" class="btn-icon" title="API Settings">
+                <i class="fa-solid fa-gear"></i>
+            </button>
+        </div>
+    </header>
+
+    <main class="app-layout">
+        <!-- Left Column: Input controls -->
+        <section class="panel panel-inputs">
+            <div class="panel-header">
+                <h2><i class="fa-solid fa-file-import"></i> Analysis Setup</h2>
+                <p>Upload your resume and specify the job details to begin.</p>
+            </div>
+
+            <div class="panel-body">
+                <!-- Resume Upload Zone -->
+                <div class="form-group">
+                    <label class="form-label">Upload Resume (PDF or TXT)</label>
+                    <div id="drop-zone" class="drop-zone">
+                        <input type="file" id="file-input" accept=".pdf,.txt" hidden>
+                        <div class="drop-zone-content">
+                            <i class="fa-solid fa-cloud-arrow-up upload-icon"></i>
+                            <h3>Drag & drop your resume here</h3>
+                            <p>or <span>browse your files</span></p>
+                            <span class="file-limits">Supports PDF and TXT up to 10MB</span>
+                        </div>
+                        <div id="file-details" class="file-details hidden">
+                            <div class="file-info">
+                                <i class="fa-solid fa-file-pdf pdf-icon"></i>
+                                <div class="file-text">
+                                    <span id="file-name">resume.pdf</span>
+                                    <span id="file-size">1.2 MB</span>
+                                </div>
+                            </div>
+                            <button id="btn-remove-file" class="btn-icon-danger" title="Remove File">
+                                <i class="fa-solid fa-trash-can"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Job Description Input -->
+                <div class="form-group">
+                    <div class="jd-header-row">
+                        <label class="form-label">Job Description</label>
+                        <div class="dropdown">
+                            <button id="btn-templates" class="btn-secondary btn-sm">
+                                <i class="fa-solid fa-wand-magic"></i> Load Sample JD
+                            </button>
+                            <div id="templates-menu" class="dropdown-menu hidden">
+                                <button class="template-item" data-type="frontend">Frontend Developer</button>
+                                <button class="template-item" data-type="backend">Backend Engineer (Node/Python)</button>
+                                <button class="template-item" data-type="fullstack">Fullstack React Developer</button>
+                                <button class="template-item" data-type="datascientist">Data Scientist / AI Engineer</button>
+                                <button class="template-item" data-type="productmanager">Product Manager</button>
+                            </div>
+                        </div>
+                    </div>
+                    <textarea id="jd-input" placeholder="Paste the target job description here to analyze skill matches, vocabulary alignment, and qualification overlaps..."></textarea>
+                </div>
+
+                <button id="btn-analyze" class="btn-primary" disabled>
+                    <span>Analyze Match</span>
+                    <i class="fa-solid fa-circle-notch fa-spin spinner hidden"></i>
+                </button>
+            </div>
+        </section>
+
+        <!-- Right Column: Results Dashboard -->
+        <section class="panel panel-results">
+            <!-- Empty state -->
+            <div id="results-empty" class="results-empty">
+                <div class="empty-graphic">
+                    <i class="fa-solid fa-chart-line-up"></i>
+                    <div class="circle-pulse"></div>
+                </div>
+                <h3>Awaiting Analysis</h3>
+                <p>Upload a resume and paste a job description on the left, then click <strong>Analyze Match</strong> to view details.</p>
+            </div>
+
+            <!-- Analysis Content (Hidden initially) -->
+            <div id="results-content" class="results-content hidden">
+                <div class="results-summary">
+                    <!-- Gauge and Headline Info -->
+                    <div class="score-card">
+                        <div class="score-gauge-container">
+                            <svg class="score-gauge" viewBox="0 0 100 100">
+                                <circle class="gauge-bg" cx="50" cy="50" r="40"></circle>
+                                <circle id="gauge-fill" class="gauge-fill" cx="50" cy="50" r="40" stroke-dasharray="251.2" stroke-dashoffset="251.2"></circle>
+                            </svg>
+                            <div class="score-text">
+                                <span id="match-score-value">0%</span>
+                                <span class="score-label">ATS Score</span>
+                            </div>
+                        </div>
+                        <div class="score-headline">
+                            <h3 id="analysis-title">Analyzing Match...</h3>
+                            <p id="analysis-subtitle">Your resume is being evaluated against the job description.</p>
+                            <div class="match-level-badge" id="match-badge">Low Match</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tabs Navigation -->
+                <div class="tabs">
+                    <button class="tab-btn active" data-tab="tab-overview">
+                        <i class="fa-solid fa-sliders"></i> Overview
+                    </button>
+                    <button class="tab-btn" data-tab="tab-skills">
+                        <i class="fa-solid fa-tags"></i> Skills Profile
+                    </button>
+                    <button class="tab-btn" data-tab="tab-ai">
+                        <i class="fa-solid fa-robot"></i> Semantic AI Analysis
+                    </button>
+                </div>
+
+                <!-- Tab Panels -->
+                <div class="tab-content">
+                    <!-- Tab 1: Overview & Checklist -->
+                    <div class="tab-panel active" id="tab-overview">
+                        <div class="analysis-grid">
+                            <!-- Metrics Cards -->
+                            <div class="metric-card">
+                                <div class="metric-icon"><i class="fa-solid fa-file-lines"></i></div>
+                                <div class="metric-info">
+                                    <span class="metric-title">Word Count</span>
+                                    <span id="stat-words" class="metric-value">0 words</span>
+                                </div>
+                            </div>
+                            <div class="metric-card">
+                                <div class="metric-icon"><i class="fa-solid fa-clock"></i></div>
+                                <div class="metric-info">
+                                    <span class="metric-title">Reading Time</span>
+                                    <span id="stat-read-time" class="metric-value">0 min</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="checklist-section">
+                            <h3>Resume Optimization Checklist</h3>
+                            <div class="checklist-items">
+                                <div class="check-item" id="check-email">
+                                    <div class="check-icon"><i class="fa-solid fa-circle-question"></i></div>
+                                    <div class="check-details">
+                                        <h4>Email Address</h4>
+                                        <p>Checks if an email is visible for recruiters to contact you.</p>
+                                    </div>
+                                </div>
+                                <div class="check-item" id="check-phone">
+                                    <div class="check-icon"><i class="fa-solid fa-circle-question"></i></div>
+                                    <div class="check-details">
+                                        <h4>Phone Number</h4>
+                                        <p>Checks if a contact phone number is present.</p>
+                                    </div>
+                                </div>
+                                <div class="check-item" id="check-linkedin">
+                                    <div class="check-icon"><i class="fa-solid fa-circle-question"></i></div>
+                                    <div class="check-details">
+                                        <h4>LinkedIn Profile</h4>
+                                        <p>Checks if your LinkedIn URL is included.</p>
+                                    </div>
+                                </div>
+                                <div class="check-item" id="check-sections">
+                                    <div class="check-icon"><i class="fa-solid fa-circle-question"></i></div>
+                                    <div class="check-details">
+                                        <h4>Key Resume Sections</h4>
+                                        <p>Ensures standard sections (Experience, Education, Skills) are present.</p>
+                                    </div>
+                                </div>
+                                <div class="check-item" id="check-length">
+                                    <div class="check-icon"><i class="fa-solid fa-circle-question"></i></div>
+                                    <div class="check-details">
+                                        <h4>Length & Formatting</h4>
+                                        <p>Verifies if the resume length is optimized (avoiding overly short or long text).</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Tab 2: Skills Profile -->
+                    <div class="tab-panel" id="tab-skills">
+                        <div class="skills-split-container">
+                            <div class="chart-container">
+                                <h3>Skills Alignment Chart</h3>
+                                <div class="canvas-wrapper">
+                                    <canvas id="skills-chart"></canvas>
+                                </div>
+                            </div>
+                            <div class="skills-lists">
+                                <div class="skills-list-group matched">
+                                    <h3><i class="fa-solid fa-circle-check"></i> Matched Skills (<span id="count-matched">0</span>)</h3>
+                                    <div id="skills-matched-container" class="badges-wrapper">
+                                        <span class="no-badges">No matches found yet.</span>
+                                    </div>
+                                </div>
+                                <div class="skills-list-group missing">
+                                    <h3><i class="fa-solid fa-circle-xmark"></i> Missing Key Skills (<span id="count-missing">0</span>)</h3>
+                                    <div id="skills-missing-container" class="badges-wrapper">
+                                        <span class="no-badges">No missing skills detected.</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Tab 3: Semantic AI Analysis -->
+                    <div class="tab-panel" id="tab-ai">
+                        <div id="ai-unconfigured" class="ai-warning hidden">
+                            <div class="warning-icon"><i class="fa-solid fa-circle-exclamation"></i></div>
+                            <div class="warning-content">
+                                <h3>Gemini API Key Required</h3>
+                                <p>Unlock deep semantic gap analysis, automated professional summary rewrites, and tailored resume adjustments using Google Gemini AI.</p>
+                                <button id="btn-configure-ai" class="btn-primary btn-sm">
+                                    <i class="fa-solid fa-key"></i> Setup Gemini Key
+                                </button>
+                            </div>
+                        </div>
+
+                        <div id="ai-results" class="ai-results-wrapper">
+                            <!-- Local static analyzer analysis / Gemini response content -->
+                            <div class="ai-loading-container hidden" id="ai-loading">
+                                <i class="fa-solid fa-brain fa-spin ai-brain-icon"></i>
+                                <h3>Gemini is thinking...</h3>
+                                <p>Analyzing semantic matches and generating custom recommendations.</p>
+                            </div>
+                            
+                            <div id="ai-feedback-content">
+                                <div class="ai-block">
+                                    <h3><i class="fa-solid fa-thumbs-up"></i> Key Strengths</h3>
+                                    <ul id="ai-strengths" class="ai-bullet-list">
+                                        <li>Strong keyword overlap in primary skills.</li>
+                                        <li>Clear professional history presentation.</li>
+                                    </ul>
+                                </div>
+
+                                <div class="ai-block">
+                                    <h3><i class="fa-solid fa-triangle-exclamation"></i> Tailoring Suggestions</h3>
+                                    <ul id="ai-weaknesses" class="ai-bullet-list">
+                                        <li>Your experience descriptions lack impact. Quantify achievements (e.g., "Improved system performance by 30%").</li>
+                                        <li>Include missing industry terms explicitly in your experience descriptions, not just in your skills section.</li>
+                                    </ul>
+                                </div>
+
+                                <div class="ai-block rewrite-block">
+                                    <h3><i class="fa-solid fa-pen-nib"></i> Suggested Summary Rewrite</h3>
+                                    <p id="ai-rewrite" class="ai-text-block">
+                                        "Innovative Software Developer with experience designing scalable solutions. Looking to apply frontend and backend capabilities to drive impact..."
+                                    </p>
+                                    <button id="btn-copy-rewrite" class="btn-secondary btn-sm" title="Copy to clipboard">
+                                        <i class="fa-solid fa-copy"></i> Copy Rewrite
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Settings / API Modal -->
+    <div id="settings-modal" class="modal-overlay hidden">
+        <div class="modal">
+            <div class="modal-header">
+                <h2><i class="fa-solid fa-gears"></i> Gemini API Settings</h2>
+                <button id="btn-close-modal" class="modal-close"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="modal-body">
+                <p class="modal-intro">
+                    We use Google Gemini (specifically <code>gemini-2.5-flash</code>) to run advanced semantic analysis on your resume. Your API Key is stored directly in your browser's <code>localStorage</code> and never sent to any external server other than Google's direct API endpoint.
+                </p>
+                <div class="form-group">
+                    <label class="form-label" for="api-key-input">Gemini API Key</label>
+                    <div class="password-input-wrapper">
+                        <input type="password" id="api-key-input" placeholder="AIzaSy...">
+                        <button id="btn-toggle-key-visibility" class="btn-icon-inside" title="Show/Hide Key">
+                            <i class="fa-solid fa-eye"></i>
+                        </button>
+                    </div>
+                    <span class="field-hint">Get a free API Key from <a href="https://aistudio.google.com/" target="_blank" rel="noopener noreferrer">Google AI Studio <i class="fa-solid fa-arrow-up-right-from-square"></i></a></span>
+                </div>
+                <div class="status-indicator hidden" id="api-status">
+                    <i class="fa-solid fa-circle-check"></i> <span>Connection verified successfully!</span>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button id="btn-test-key" class="btn-secondary">Test Connection</button>
+                <button id="btn-save-key" class="btn-primary">Save Key</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Notification Toast -->
+    <div id="toast" class="toast hidden">
+        <span id="toast-message">Notification message here</span>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
